@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Endless Runner Starter</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #87CEEB; }
+        canvas { display: block; }
+        #score { position: absolute; top: 20px; left: 20px; font-family: sans-serif; font-size: 24px; color: white; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="score">Score: 0</div>
+
+    <script>
+        // 1. SETUP THE 3D WORLD
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Add Light
+        const light = new THREE.DirectionalLight(0xffffff, 1);
+        light.position.set(0, 10, 10).normalize();
+        scene.add(light);
+
+        // 2. CREATE THE TRACK (3 Lanes)
+        const trackGeometry = new THREE.BoxGeometry(6, 0.1, 100);
+        const trackMaterial = new THREE.MeshLambertMaterial({ color: 0x444444 });
+        const track = new THREE.Mesh(trackGeometry, trackMaterial);
+        track.position.z = -40;
+        scene.add(track);
+
+        // 3. CREATE THE PLAYER (The Red Cube)
+        const playerGeometry = new THREE.BoxGeometry(1, 1, 1);
+        const playerMaterial = new THREE.MeshLambertMaterial({ color: 0xff0000 });
+        const player = new THREE.Mesh(playerGeometry, playerMaterial);
+        player.position.y = 0.5; // Sit on top of the track
+        scene.add(player);
+
+        // Lanes positions: Left = -2, Center = 0, Right = 2
+        let currentLane = 1; 
+        const lanes = [-2, 0, 2];
+
+        // 4. CREATE AN OBSTACLE (The Blue Cube)
+        const obsGeometry = new THREE.BoxGeometry(1, 1, 1);
+        const obsMaterial = new THREE.MeshLambertMaterial({ color: 0x0000ff });
+        const obstacle = new THREE.Mesh(obsGeometry, obsMaterial);
+        obstacle.position.set(lanes[Math.floor(Math.random() * 3)], 0.5, -50);
+        scene.add(obstacle);
+
+        // Position Camera behind the player
+        camera.position.set(0, 3, 5);
+        camera.lookAt(player.position);
+
+        // 5. CONTROLS (Move Left / Right)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' && currentLane > 0) {
+                currentLane--;
+            } else if (e.key === 'ArrowRight' && currentLane < 2) {
+                currentLane++;
+            }
+        });
+
+        // 6. GAME LOOP (Updates every frame)
+        let score = 0;
+        let gameSpeed = 0.5;
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Smoothly move player to the target lane
+            player.position.x = THREE.MathUtils.lerp(player.position.x, lanes[currentLane], 0.2);
+
+            // Move obstacle towards the player
+            obstacle.position.z += gameSpeed;
+
+            // If obstacle goes past player, reset it to the front
+            if (obstacle.position.z > 5) {
+                obstacle.position.z = -50;
+                obstacle.position.x = lanes[Math.floor(Math.random() * 3)]; // Randomize lane
+                score += 10;
+                document.getElementById('score').innerText = "Score: " + score;
+                gameSpeed += 0.02; // Make it faster gradually
+            }
+
+            // Basic Collision Detection
+            if (Math.abs(player.position.z - obstacle.position.z) < 1 && 
+                Math.abs(player.position.x - obstacle.position.x) < 0.8) {
+                alert("Game Over! Final Score: " + score);
+                score = 0;
+                gameSpeed = 0.5;
+                obstacle.position.z = -50;
+                document.getElementById('score').innerText = "Score: " + score;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Handle window resizing
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
